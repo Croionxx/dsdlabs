@@ -26,14 +26,28 @@ module counter_tb();
     logic [3:0] d_in;
     logic [3:0] count;
     logic test_passed;
-
+  	
+  	initial begin 
+      $dumpfile("deump.vcd");
+      $dumpvars(0, counter_tb);
+    end 
     // Clock generation
     initial begin
         // Fill in code here
+	clk = 0;
+	forever #5 clk = ~clk;
     end
 
     // Instance of student's module
     updown_counter dut(
+      .clk (clk),
+      .rst_n (rst_n),
+      .load (load),
+      .up_down (up_down),
+      .enable (enable),
+      .d_in (d_in),
+	    .count (count)
+	    
     );
 
     initial begin
@@ -84,10 +98,48 @@ module counter_tb();
         end
 
         // Test Case 5: Reset during operation
+	enable = 1;
+	up_down = 1;
+	#20;
+	rst_n = 0;
+	#7;
+	if (count !== 4'h0) begin
+		$display("Test 5 failed: rst did not clear counter");
+		test_passed = 1'b0;
+	end 
+	rst_n = 1;
+	enable = 0;
 
         // Test Case 6: Load while counting
+	d_in = 4'b1001;
+	enable = 1;
+	up_down = 1;
+	#15;
+	load = 1;
+	#10;
+      if (count !== 4'b1001) begin
+		$display("Test 6 Failed: load while couting didnt override");
+		test_passed = 1'b0;
+	end 
+	enable = 0;
+    load = 0;
 
+	
         // Test Case 7: Disable while counting
+	d_in  = 4'h3;
+	load = 1;
+	#10;
+	load = 0;
+	enable = 1;
+	up_down = 1;
+	#20;
+	enable = 0;
+	#30;
+  if (count !== 4'h5) begin
+		$display("Test 7 Failed: counter changed while disabled");
+		test_passed = 1'b0;
+	end 
+
 
         // Final check
         if (test_passed) begin
